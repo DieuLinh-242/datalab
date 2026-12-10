@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DataLab – Mô phỏng và phân tích dữ liệu</title>
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DataLab – Mô phỏng và phân tích dữ liệu</title><meta name="description" content="Mô phỏng, phân tích và trực quan hóa dữ liệu"><meta property="og:title" content="DataLab – Mô phỏng và phân tích dữ liệu"><meta property="og:description" content="Mô phỏng, phân tích và trực quan hóa dữ liệu">
 <style>
 :root{--ink:#1d2433;--mut:#667085;--line:#e3e7f0;--ac:#3b5bdb;--ac2:#edf1ff}
 *{box-sizing:border-box}
@@ -129,12 +129,12 @@ function draw1(){const cv=$('#cv1'),c=cv.getContext('2d'),h=5,az=(B.ro?-60+360*B
 const pr=p=>{const u=p[0]*Math.cos(az)-p[1]*Math.sin(az),v=p[0]*Math.sin(az)+p[1]*Math.cos(az);return[350+u*S,330-(p[2]*Math.cos(e)+v*Math.sin(e))*S];};
 const cn=i=>[i&1?h:-h,i&2?h:-h,i&4?h:-h];c.strokeStyle='#7d8bb0';c.lineWidth=1;
 for(let i=0;i<8;i++)for(let b=0;b<3;b++){const j=i^(1<<b);if(j>i){const a=pr(cn(i)),d=pr(cn(j));c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(d[0],d[1]);c.stroke();}}
-P.forEach((p,i)=>{trail(c,p,pr,RGB[i],1.6);const q=pr(p[p.length-1]);c.fillStyle=`rgb(${RGB[i]})`;c.strokeStyle='#fff';c.beginPath();c.arc(q[0],q[1],6,0,7);c.fill();c.stroke();c.fillText(`●  (${p[p.length-1].map(v=>v.toFixed(2)).join(', ')})`,20,30+i*22);});
-[['xy',0,1],['yz',1,2],['xz',0,2]].forEach(([nm,a,b],j)=>{const x0=740,y0=40+j*190,w=170,m=p=>[x0+(p[a]+h)/(2*h)*w,y0+w-(p[b]+h)/(2*h)*w];c.fillStyle='#0b0f1c';c.fillRect(x0,y0,w,w);c.lineWidth=1;c.strokeStyle='#4a5a8a';c.beginPath();for(let i=1;i<4;i++){const d=i*w/4;c.moveTo(x0+d,y0);c.lineTo(x0+d,y0+w);c.moveTo(x0,y0+d);c.lineTo(x0+w,y0+d);}c.stroke();
-c.strokeStyle='#9db0e6';c.lineWidth=1.6;c.beginPath();c.moveTo(x0+w/2,y0);c.lineTo(x0+w/2,y0+w);c.moveTo(x0,y0+w/2);c.lineTo(x0+w,y0+w/2);c.stroke();c.strokeStyle='#dbe3ff';c.lineWidth=2;c.strokeRect(x0,y0,w,w);
-c.font='bold 14px sans-serif';c.fillStyle='#e8ecf5';c.textAlign='center';c.fillText(nm,x0+w/2,y0-8);c.font='11px sans-serif';c.fillStyle='#aab6dc';[['-5',0],['0',.5],['5',1]].forEach(([t,k])=>{c.textAlign='center';c.fillText(t,x0+k*w,y0+w+14);c.textAlign='right';c.fillText(t,x0-5,y0+(1-k)*w+4);});c.textAlign='left';c.fillText(nm[0],x0+w+6,y0+w+14);c.textAlign='right';c.fillText(nm[1],x0-5,y0-8);c.textAlign='left';
-P.forEach((p,i)=>{trail(c,p,m,RGB[i],1.2);const q=m(p[p.length-1]);c.fillStyle=`rgb(${RGB[i]})`;c.beginPath();c.arc(q[0],q[1],4,0,7);c.fill();});});
-c.fillStyle='#e8ecf5';c.font='15px sans-serif';c.textAlign='left';c.fillText(`Chuyển động Brown 3D     t = ${(B.k*B.dt).toFixed(2)}`,300,22);
+P.forEach((p,i)=>{trail(c,p,pr,RGB[i],1.6);const q=pr(p[p.length-1]);c.fillStyle=`rgb(${RGB[i]})`;c.strokeStyle='#fff';c.beginPath();c.arc(q[0],q[1],5,0,7);c.fill();c.stroke();c.font='13px monospace';c.textAlign='left';c.fillText(`● (${p[p.length-1].map(v=>v.toFixed(2)).join(', ')})`,14,30+i*24);});
+[['xy',0,1],['yz',1,2],['xz',0,2]].forEach(([nm,a,b],j)=>{const x0=768,y0=51+j*189,w=135,m=p=>[x0+(p[a]+h)/(2*h)*w,y0+w-(p[b]+h)/(2*h)*w];c.fillStyle='#0b0f1c';c.fillRect(x0,y0,w,w);c.strokeStyle='#4a5a8a';c.lineWidth=.5;c.beginPath();for(let i=1;i<4;i++){const d=i*w/4;c.moveTo(x0+d,y0);c.lineTo(x0+d,y0+w);c.moveTo(x0,y0+d);c.lineTo(x0+w,y0+d);}c.stroke();
+c.strokeStyle='#9db0e6';c.lineWidth=1;c.beginPath();c.moveTo(x0+w/2,y0);c.lineTo(x0+w/2,y0+w);c.moveTo(x0,y0+w/2);c.lineTo(x0+w,y0+w/2);c.stroke();c.strokeStyle='#dbe3ff';c.lineWidth=1;c.strokeRect(x0,y0,w,w);
+c.font='15px sans-serif';c.fillStyle='#e8ecf5';c.textAlign='center';c.fillText(nm,x0+w/2,y0-7);c.font='11px sans-serif';c.fillStyle='#aab6dc';c.strokeStyle='#aab6dc';c.lineWidth=1;[['-5',0],['0',.5],['5',1]].forEach(([t,k])=>{c.beginPath();c.moveTo(x0+k*w,y0+w);c.lineTo(x0+k*w,y0+w+3);c.moveTo(x0,y0+(1-k)*w);c.lineTo(x0-3,y0+(1-k)*w);c.stroke();c.textAlign='center';c.fillText(t,x0+k*w,y0+w+14);c.textAlign='right';c.fillText(t,x0-6,y0+(1-k)*w+4);});c.font='12px sans-serif';c.textAlign='center';c.fillText(nm[0],x0+w/2,y0+w+26);c.save();c.translate(x0-24,y0+w/2);c.rotate(-Math.PI/2);c.fillText(nm[1],0,0);c.restore();
+P.forEach((p,i)=>{trail(c,p,m,RGB[i],1.3);const q=m(p[p.length-1]);c.fillStyle=`rgb(${RGB[i]})`;c.beginPath();c.arc(q[0],q[1],3.2,0,7);c.fill();});});
+c.fillStyle='#e8ecf5';c.font='17px sans-serif';c.textAlign='center';c.fillText(`Chuyển động Brown 3D     t = ${(B.k*B.dt).toFixed(2)}`,451,27);c.textAlign='left';
 }
 function loop(){if(B.run&&B.k<B.N)for(let i=0;i<B.sp&&B.k<B.N;i++)step();draw1();requestAnimationFrame(loop);}
 $('#t1').oninput=e=>{const i=e.target.id;B.sg=+$('#sg').value;B.sp=+$('#sp').value;B.ro=$('#ro').checked;if(i=='n'){B.n=+$('#n').value;reset1();}};
