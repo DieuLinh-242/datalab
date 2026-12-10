@@ -49,6 +49,13 @@ footer{max-width:1240px;margin:0 auto;padding:10px 20px 28px}
 .fsh{display:flex;align-items:center;justify-content:space-between;gap:12px}.fsh b{font-size:15px}
 .fsbd{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .lg3{margin-top:10px;padding:9px 12px;background:#fafbff;border:1px solid var(--line);border-radius:10px;font-size:12px;color:var(--mut);line-height:1.5}.lg3 b{color:var(--ink)}.lg3 ul{margin:4px 0 0;padding-left:16px}.lg3 li{margin:2px 0}
+.dotp{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ac);margin-right:5px;vertical-align:middle}
+tr.dep td{background:#f3f6ff}tr.dep td:first-child{border-left:3px solid var(--ac);font-weight:500}
+@keyframes fl2{0%{background:#ffe8a3}100%{background:#f3f6ff}}
+tr.dep.fl td{animation:fl2 1s ease-out}
+.chp{font-size:12px;color:var(--mut);margin-right:auto}
+@keyframes flc{0%{color:var(--ac);font-weight:600}100%{color:var(--mut);font-weight:400}}
+.chp.fl{animation:flc 1s ease-out}
 </style></head><body>
 <header><div class="wrap"><div class="top"><div class="logo">D</div><div><h1>DataLab</h1><p>Mô phỏng, phân tích và trực quan hóa dữ liệu</p></div></div>
 <nav><button data-t="t1" class="on">Mô phỏng hạt bụi</button><button data-t="t2">Phân tích cổ phiếu</button><button data-t="t3">BMI &amp; Cholesterol</button><button data-t="t4">Lạm phát &amp; GDP</button></nav></div></header>
@@ -73,7 +80,7 @@ footer{max-width:1240px;margin:0 auto;padding:10px 20px 28px}
 <label class="sl">Số dòng bảng <input id="rw" type="range" min="0" max="0" step="1" value="0"><b>0</b></label>
 <label class="chk"><input type="checkbox" id="sx" checked> Đánh dấu cao nhất/thấp nhất</label></div></div>
 <div class="cols"><div class="box"><h3>Bảng số liệu</h3><div id="stt"></div><p id="tn" class="note"></p><div id="tbl"></div></div>
-<div class="box"><div class="bh"><h3>Biểu đồ</h3><button class="a" id="fs2" type="button">⛶ Phóng to</button></div><canvas id="cv2" width="800" height="500"></canvas></div></div></section>
+<div class="box"><div class="bh"><h3>Biểu đồ</h3><span id="chp" class="chp"></span><button class="a" id="fs2" type="button">⛶ Phóng to</button></div><canvas id="cv2" width="800" height="500"></canvas></div></div></section>
 
 <section class="pane" id="t3" hidden><h2>BMI và cholesterol</h2>
 <div class="box"><h3>Chỉ số của bạn</h3>
@@ -165,12 +172,16 @@ function setD(rows,src){if(!rows.length){D=[];$('#r1').max=$('#r2').max=$('#r1')
 D.forEach((x,i)=>{x.chg=i?(x.c/D[i-1].c-1)*100:NaN;x.rg=(x.h-x.l)/x.l*100;});$('#r1').max=$('#r2').max=D.length-1;rs2();}
 const load2=(t,n)=>setD(csv(t).map(r=>r.map(Number)).filter(r=>r.length>1&&r.every(isFinite)),n);
 function rs2(){$('#r1').value=0;$('#r2').value=D.length-1;$('#ch').value='c';$('#pp').value='c';$('#tr').value='a';$('#rw').min=D.length?1:0;$('#rw').max=D.length;$('#rw').value=D.length;$('#so').value='dn';$('#sx').checked=true;upd2();}
-function upd2(){if(!D.length)return;$$('#t2 input[type=range]').forEach(i=>{if(i.nextElementSibling&&i.nextElementSibling.tagName=='B')i.nextElementSibling.textContent=i.value;});
-let a=+$('#r1').value,b=+$('#r2').value;if(a>b)[a,b]=[b,a];const d=D.slice(a,b+1),p=$('#pp').value,pr=d.map(x=>x[p]);
+const PN={c:'Close',o:'Open',h:'High',l:'Low',m:'Mean'};
+function upd2(e){if(!D.length)return;$$('#t2 input[type=range]').forEach(i=>{if(i.nextElementSibling&&i.nextElementSibling.tagName=='B')i.nextElementSibling.textContent=i.value;});
+let a=+$('#r1').value,b=+$('#r2').value;if(a>b)[a,b]=[b,a];const d=D.slice(a,b+1),p=$('#pp').value,pr=d.map(x=>x[p]),pn=PN[p],fp=e&&e.target&&e.target.id=='pp';
 $('#rg').textContent=`${fd(d[0].d)} → ${fd(d[d.length-1].d)} (${d.length} phiên)`;
 const r=d.map(x=>x.chg).filter(isFinite),up=d.filter(x=>x.c>x.o).length,dn=d.filter(x=>x.c<x.o).length;
-const S=[['Số phiên',d.length,0],['Giá mở cửa đầu kỳ',d[0].o],['Giá đóng cửa cuối kỳ',d[d.length-1].c],['Cao nhất kỳ',Math.max(...d.map(x=>x.h))],['Thấp nhất kỳ',Math.min(...d.map(x=>x.l))],['Trung bình ('+p+')',mean(pr)],['Độ lệch chuẩn',d.length>1?sd(pr):NaN],['Biến động cả kỳ (%)',(d[d.length-1].c/d[0].o-1)*100],['Lợi suất TB ngày (%)',mean(r)],['Độ biến động lợi suất (%)',r.length>1?sd(r):NaN],['Số phiên tăng',up,0],['Số phiên giảm',dn,0],['Biên độ TB trong ngày (%)',mean(d.map(x=>x.rg))]];
-$('#stt').innerHTML='<table><tr><th>Chỉ tiêu</th><th>Giá trị</th></tr>'+S.map(s=>`<tr><td>${s[0]}</td><td>${f2(s[1],s[2]??2)}</td></tr>`).join('')+'</table>';
+const S=[['Số phiên',d.length,0],['Giá mở cửa đầu kỳ',d[0].o],['Giá đóng cửa cuối kỳ',d[d.length-1].c],['Cao nhất kỳ',Math.max(...d.map(x=>x.h))],['Thấp nhất kỳ',Math.min(...d.map(x=>x.l))],['Trung bình ('+pn+')',mean(pr),2,1],['Độ lệch chuẩn ('+pn+')',d.length>1?sd(pr):NaN,2,1],['Biến động cả kỳ (%)',(d[d.length-1].c/d[0].o-1)*100],['Lợi suất TB ngày (%)',mean(r)],['Độ biến động lợi suất (%)',r.length>1?sd(r):NaN],['Số phiên tăng',up,0],['Số phiên giảm',dn,0],['Biên độ TB trong ngày (%)',mean(d.map(x=>x.rg))]];
+$('#stt').innerHTML='<table><tr><th>Chỉ tiêu</th><th>Giá trị</th></tr>'+S.map(s=>`<tr${s[3]?` class="dep${fp?' fl':''}"`:''}><td>${s[3]?'<span class="dotp"></span>':''}${s[0]}</td><td>${f2(s[1],s[2]??2)}</td></tr>`).join('')+'</table>';
+const chp=$('#chp');chp.className='chp';void chp.offsetWidth;
+if($('#ch').value=='l'){chp.innerHTML=`<span class="dotp"></span>Đang vẽ theo <b>Loại giá: ${pn}</b>`;if(fp)chp.classList.add('fl');}
+else chp.textContent='(Chỉ biểu đồ "Đường giá" thay đổi theo Loại giá)';
 const tr=$('#tr').value,v=(x,z)=>isFinite(x)?x:z,T=d.filter(x=>tr=='u'?x.c>x.o:tr=='d'?x.c<x.o:true).sort({dn:(a,b)=>b.d-a.d,do:(a,b)=>a.d-b.d,cg:(a,b)=>v(b.chg,-1e9)-v(a.chg,-1e9),ct:(a,b)=>v(a.chg,1e9)-v(b.chg,1e9),bg:(a,b)=>b.rg-a.rg,pg:(a,b)=>b.c-a.c,pt:(a,b)=>a.c-b.c}[$('#so').value]);
 const rw=$('#rw'),prevVal=+rw.value,prevMax=+rw.max,atMax=prevMax>0&&prevVal>=prevMax;
 rw.min=T.length?1:0;rw.max=T.length;
@@ -180,9 +191,9 @@ $('#tn').textContent=`Hiển thị ${n}/${T.length} phiên`;$('#tbl').innerHTML=
 draw2(d,p,pr,r);}
 let S2=null;
 function draw2(d,p,pr,r,ov=false){const cv=$('#cv2'),k=$('#ch').value,n=d.length,xf=i=>{const x=d[Math.max(0,Math.min(n-1,Math.round(i)))];return x?fd(x.d).slice(0,5)+'/'+fd(x.d).slice(8):'';},xr=n>1?[0,n-1]:[-.5,.5],xt=n<=1?[0]:Array.from({length:Math.min(7,n)},(_,i)=>Math.round(i*(n-1)/(Math.min(7,n)-1)));let F;
-if(k=='c'||k=='l'){const lo=Math.min(...d.map(x=>x.l)),hi=Math.max(...d.map(x=>x.h)),pd=(hi-lo)*.05;F=frame(cv,xr,[lo-pd,hi+pd],{title:k=='c'?'Biểu đồ nến (xanh: tăng, đỏ: giảm)':'Diễn biến giá '+p,xf,xs:xt});const{c,X,Y}=F;
+if(k=='c'||k=='l'){const lo=Math.min(...d.map(x=>x.l)),hi=Math.max(...d.map(x=>x.h)),pd=(hi-lo)*.05;F=frame(cv,xr,[lo-pd,hi+pd],{title:k=='c'?'Biểu đồ nến (xanh: tăng, đỏ: giảm)':'Diễn biến giá '+PN[p],xf,xs:xt});const{c,X,Y}=F;
 if(k=='c')d.forEach((x,i)=>{c.strokeStyle=c.fillStyle=x.c>=x.o?'#2a9d4a':'#d33';c.beginPath();c.moveTo(X(i),Y(x.l));c.lineTo(X(i),Y(x.h));c.stroke();const w=Math.max(1,(F.W-70)/n*.6);c.fillRect(X(i)-w/2,Math.min(Y(x.o),Y(x.c)),w,Math.max(1,Math.abs(Y(x.o)-Y(x.c))));});else ln(F,pr,'#1f77b4');
-const L=[];
+const L=k=='l'?[['Giá '+PN[p],'#1f77b4']]:[];
 if($('#sx').checked){const im=d.findIndex(x=>x.h==hi),il=d.findIndex(x=>x.l==lo);[[im,hi,'blue','Cao nhất '],[il,lo,'black','Thấp nhất ']].forEach(([i,y,col,t])=>{c.fillStyle=col;c.beginPath();c.arc(X(i),Y(y),5,0,7);c.fill();L.push([t+f2(y,0),col]);});}
 leg(F,L);}
 else if(k=='r'){const q=d.map(x=>isFinite(x.chg)?x.chg:0),m=Math.max(...q.map(Math.abs))*1.1||1;F=frame(cv,xr,[-m,m],{title:'Lợi suất theo ngày (%)',xf,xs:xt});bars(F,q.map((_,i)=>i),q,i=>q[i]>=0?'#2a9d4a':'#d33',Math.max(1,(F.W-70)/n*.8));}
@@ -214,7 +225,7 @@ c.save();c.strokeStyle='#475467';c.lineWidth=1;c.setLineDash([4,3]);c.beginPath(
 c.fillStyle='#1d2433';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(px,py,4.5,0,7);c.fill();c.stroke();
 const dt=fd(x.d);c.font='bold 11px sans-serif';const dtw=c.measureText(dt).width+10,dx=Math.max(F.m.l,Math.min(F.W-F.m.r-dtw,px-dtw/2));
 c.fillStyle='#1d2433';c.fillRect(dx,F.H-F.m.b+2,dtw,18);c.fillStyle='#fff';c.textAlign='center';c.fillText(dt,dx+dtw/2,F.H-F.m.b+15);
-const lines=k=='g'?['Ngày: '+dt,'Biên độ: '+f2(x.rg)+'%','High: '+f2(x.h)+' | Low: '+f2(x.l)]:k=='r'?['Ngày: '+dt,'Lợi suất: '+f2(x.chg)+'%','Close: '+f2(x.c)]:['Ngày: '+dt,'O: '+f2(x.o)+' | C: '+f2(x.c),'H: '+f2(x.h)+' | L: '+f2(x.l)];
+const lines=k=='g'?['Ngày: '+dt,'Biên độ: '+f2(x.rg)+'%','High: '+f2(x.h)+' | Low: '+f2(x.l)]:k=='r'?['Ngày: '+dt,'Lợi suất: '+f2(x.chg)+'%','Close: '+f2(x.c)]:k=='l'?['Ngày: '+dt,'Giá '+PN[p]+': '+f2(pr[idx]),'O: '+f2(x.o)+' | C: '+f2(x.c),'H: '+f2(x.h)+' | L: '+f2(x.l)]:['Ngày: '+dt,'O: '+f2(x.o)+' | C: '+f2(x.c),'H: '+f2(x.h)+' | L: '+f2(x.l)];
 c.font='12px sans-serif';const tw=Math.max(...lines.map(t=>c.measureText(t).width))+18,th=lines.length*16+10;
 const tx=px+12+tw>F.W-F.m.r?px-tw-12:px+12,ty=Math.max(F.m.t+4,Math.min(F.H-F.m.b-th-4,my-th/2));
 c.fillStyle='rgba(29,36,51,.92)';c.fillRect(tx,ty,tw,th);c.fillStyle='#fff';c.textAlign='left';
