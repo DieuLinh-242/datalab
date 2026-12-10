@@ -109,6 +109,7 @@ const f2=(v,d=2)=>isFinite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,
 const fd=d=>d.toLocaleDateString('en-GB'),dl=(n,t,ty)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;a.click();};
 const gz=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
 const tf=(n,cb)=>fetch(n).then(r=>r.ok?r.text():Promise.reject()).then(cb).catch(()=>{});
+const pyPost=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.ok?r.json():Promise.reject());
 const rd=(id,cb)=>$(id).onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>cb(t,f.name));};
 const csv=t=>t.trim().split(/\r?\n/).map(r=>r.split(/[,;\t]/).map(s=>s.trim()));
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x==b));$$('.pane').forEach(p=>p.hidden=p.id!=b.dataset.t);});
