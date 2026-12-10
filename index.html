@@ -43,6 +43,11 @@ footer{max-width:1240px;margin:0 auto;padding:10px 20px 28px}
 .scw{position:relative;margin:42px 10px 30px}.sc{display:flex;height:34px;border-radius:7px;overflow:hidden}.sc div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;text-align:center;line-height:1.1;padding:0 2px}
 .mk{position:absolute;top:-36px;transform:translateX(-50%);font-weight:700;font-size:12px;white-space:nowrap;text-align:center}.mk::after{content:'▼';display:block;font-size:14px;line-height:.9}.tk{position:absolute;top:38px;transform:translateX(-50%);font-size:11px;color:#555}
 .cd{border:1px solid var(--line);border-radius:12px;padding:8px 14px;background:#fff;flex:1 1 180px}.cd b{font-size:21px;display:block}.cd small{color:var(--mut)}.big{font-size:28px;font-weight:700}
+.cvw{position:relative}.fsb{position:absolute;top:8px;right:8px;z-index:2;border:1px solid var(--line);background:rgba(255,255,255,.9);color:var(--ink);border-radius:7px;padding:3px 8px;font:12px/1.3 inherit;cursor:pointer;opacity:.8}.fsb:hover{opacity:1;background:var(--ac2);border-color:#c5d0ff}
+.fsov{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.82);display:none;align-items:center;justify-content:center;padding:14px}.fsov.on{display:flex}
+.fsc{background:#fff;border-radius:14px;padding:12px 14px;width:96vw;height:94vh;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.fsh{display:flex;align-items:center;justify-content:space-between;gap:12px}.fsh b{font-size:15px}
+.fsbd{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 </style></head><body>
 <header><div class="wrap"><div class="top"><div class="logo">D</div><div><h1>DataLab</h1><p>Mô phỏng, phân tích và trực quan hóa dữ liệu</p></div></div>
 <nav><button data-t="t1" class="on">Mô phỏng hạt bụi</button><button data-t="t2">Phân tích cổ phiếu</button><button data-t="t3">BMI &amp; Cholesterol</button><button data-t="t4">Lạm phát &amp; GDP</button></nav></div></header>
@@ -66,7 +71,7 @@ footer{max-width:1240px;margin:0 auto;padding:10px 20px 28px}
 <label class="sl">Số dòng bảng <input id="rw" type="range" min="0" max="0" step="1" value="0"><b>0</b></label>
 <label class="chk"><input type="checkbox" id="sx" checked> Đánh dấu cao nhất/thấp nhất</label></div></div>
 <div class="cols"><div class="box"><h3>Bảng số liệu</h3><div id="stt"></div><p id="tn" class="note"></p><div id="tbl"></div></div>
-<div class="box"><h3>Biểu đồ</h3><canvas id="cv2" width="800" height="500"></canvas></div></div></section>
+<div class="box"><div class="bh"><h3>Biểu đồ</h3><button class="a" id="fs2" type="button">⛶ Phóng to</button></div><canvas id="cv2" width="800" height="500"></canvas></div></div></section>
 
 <section class="pane" id="t3" hidden><h2>BMI và cholesterol</h2>
 <div class="box"><h3>Chỉ số của bạn</h3>
@@ -84,6 +89,7 @@ footer{max-width:1240px;margin:0 auto;padding:10px 20px 28px}
 <div class="box"><h3>Phân tích &amp; nhận xét</h3><ol id="n4"></ol></div></section>
 
 </main><footer class="note">DILITRAN</footer>
+<div class="fsov" id="fsov"><div class="fsc"><div class="fsh"><b id="fst">Biểu đồ</b><button class="a" id="fsx" type="button">✕ Thu nhỏ (Esc)</button></div><div class="fsbd" id="fsbd"></div></div></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1));};
@@ -99,13 +105,21 @@ const csv=t=>t.trim().split(/\r?\n/).map(r=>r.split(/[,;\t]/).map(s=>s.trim()));
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x==b));$$('.pane').forEach(p=>p.hidden=p.id!=b.dataset.t);});
 document.addEventListener('input',e=>{const t=e.target;if(t.type=='range'&&t.nextElementSibling&&t.nextElementSibling.tagName=='B')t.nextElementSibling.textContent=t.value;});
 // ---------- vẽ chung ----------
-function frame(cv,xr,yr,o={}){const c=cv.getContext('2d'),W=cv.width,H=cv.height,m={l:54,r:14,t:30,b:o.xl?46:32};c.fillStyle='#fff';c.fillRect(0,0,W,H);
+function frame(cv,xr,yr,o={}){const c=cv.getContext('2d'),W=cv.width,H=cv.height,m={l:o.yl?64:54,r:14,t:30,b:o.xl?46:32};c.fillStyle='#fff';c.fillRect(0,0,W,H);
 const X=v=>m.l+(v-xr[0])/(xr[1]-xr[0]||1)*(W-m.l-m.r),Y=v=>H-m.b-(v-yr[0])/(yr[1]-yr[0]||1)*(H-m.t-m.b),dg=Math.abs(yr[1]-yr[0])<10?1:0;
-c.font='12px sans-serif';c.fillStyle='#333';c.strokeStyle='#e3e3e3';c.textAlign='right';
+c.font='12px sans-serif';c.fillStyle='#333';c.strokeStyle='#e8ecf3';c.textAlign='right';
 for(let i=0;i<=5;i++){const v=yr[0]+(yr[1]-yr[0])*i/5,y=Y(v);c.beginPath();c.moveTo(m.l,y);c.lineTo(W-m.r,y);c.stroke();c.fillText(v.toFixed(o.d??dg),m.l-5,y+4);}
-c.textAlign='center';for(let i=0;i<=6;i++){const v=xr[0]+(xr[1]-xr[0])*i/6;c.fillText(o.xf?o.xf(v):v.toFixed(o.xd??0),X(v),H-m.b+15);}
-c.font='bold 14px sans-serif';c.fillText(o.title||'',W/2,18);c.font='12px sans-serif';if(o.xl)c.fillText(o.xl,W/2,H-6);
-if(o.yl){c.save();c.translate(12,H/2);c.rotate(-Math.PI/2);c.fillText(o.yl,0,0);c.restore();}return{c,X,Y,W,H,m};}
+const xs=o.xs||Array.from({length:7},(_,i)=>xr[0]+(xr[1]-xr[0])*i/6);
+xs.forEach(v=>{const lb=o.xf?o.xf(v):v.toFixed(o.xd??0);if(!lb)return;const x=X(v);
+c.strokeStyle='#edf0f6';c.beginPath();c.moveTo(x,m.t);c.lineTo(x,H-m.b);c.stroke();
+c.strokeStyle='#98a2b3';c.beginPath();c.moveTo(x,H-m.b);c.lineTo(x,H-m.b+5);c.stroke();
+const tw=c.measureText(lb).width;c.fillStyle='#333';
+if(x-tw/2<4){c.textAlign='left';c.fillText(lb,4,H-m.b+17);}
+else if(x+tw/2>W-4){c.textAlign='right';c.fillText(lb,W-4,H-m.b+17);}
+else{c.textAlign='center';c.fillText(lb,x,H-m.b+17);}});
+c.strokeStyle='#c5ccd9';c.beginPath();c.moveTo(m.l,m.t);c.lineTo(m.l,H-m.b);c.lineTo(W-m.r,H-m.b);c.stroke();
+c.textAlign='center';c.fillStyle='#222';c.font='bold 14px sans-serif';c.fillText(o.title||'',W/2,18);c.font='12px sans-serif';if(o.xl)c.fillText(o.xl,W/2,H-6);
+if(o.yl){c.save();c.translate(14,H/2);c.rotate(-Math.PI/2);c.fillText(o.yl,0,0);c.restore();}return{c,X,Y,W,H,m};}
 function ln(F,ys,col,xs,dots){const{c,X,Y}=F;xs=xs||ys.map((_,i)=>i);c.strokeStyle=c.fillStyle=col;c.lineWidth=1.8;c.beginPath();let on=0;ys.forEach((y,i)=>{if(!isFinite(y)){on=0;return;}c[on?'lineTo':'moveTo'](X(xs[i]),Y(y));on=1;});c.stroke();c.lineWidth=1;if(dots)ys.forEach((y,i)=>{c.beginPath();c.arc(X(xs[i]),Y(y),3,0,7);c.fill();});}
 function leg(F,items){const{c}=F;c.textAlign='left';items.forEach(([t,col],i)=>{c.fillStyle=col;c.fillRect(F.m.l+8,F.m.t+6+i*16,12,10);c.fillStyle='#222';c.fillText(t,F.m.l+25,F.m.t+15+i*16);});}
 function bars(F,xs,ys,col,w,off=0){const{c,X,Y}=F;ys.forEach((y,i)=>{if(!isFinite(y))return;c.fillStyle=typeof col=='function'?col(i):col;const x=X(xs[i])+off-w/2;c.fillRect(x,Math.min(Y(y),Y(0)),w,Math.abs(Y(y)-Y(0)));});}
@@ -160,15 +174,48 @@ const n=T.length?(atMax?T.length:Math.max(1,Math.min(prevVal,T.length))):0;
 rw.value=n;rw.nextElementSibling.textContent=n;
 $('#tn').textContent=`Hiển thị ${n}/${T.length} phiên`;$('#tbl').innerHTML='<table><tr><th>Ngày</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Thay đổi %</th><th>Biên độ %</th></tr>'+T.slice(0,n).map(x=>`<tr><td>${fd(x.d)}</td><td>${f2(x.o)}</td><td>${f2(x.h)}</td><td>${f2(x.l)}</td><td>${f2(x.c)}</td><td>${f2(x.chg)}</td><td>${f2(x.rg)}</td></tr>`).join('')+'</table>';
 draw2(d,p,pr,r);}
-function draw2(d,p,pr,r){const cv=$('#cv2'),k=$('#ch').value,n=d.length,xf=i=>{const x=d[Math.max(0,Math.min(n-1,Math.round(i)))];return x?fd(x.d).slice(0,5)+'/'+fd(x.d).slice(8):'';},xr=[0,n-1];let F;
-if(k=='c'||k=='l'){const lo=Math.min(...d.map(x=>x.l)),hi=Math.max(...d.map(x=>x.h)),pd=(hi-lo)*.05;F=frame(cv,xr,[lo-pd,hi+pd],{title:k=='c'?'Biểu đồ nến (xanh: tăng, đỏ: giảm)':'Diễn biến giá '+p,xf});const{c,X,Y}=F;
+let S2=null;
+function draw2(d,p,pr,r,ov=false){const cv=$('#cv2'),k=$('#ch').value,n=d.length,xf=i=>{const x=d[Math.max(0,Math.min(n-1,Math.round(i)))];return x?fd(x.d).slice(0,5)+'/'+fd(x.d).slice(8):'';},xr=n>1?[0,n-1]:[-.5,.5],xt=n<=1?[0]:Array.from({length:Math.min(7,n)},(_,i)=>Math.round(i*(n-1)/(Math.min(7,n)-1)));let F;
+if(k=='c'||k=='l'){const lo=Math.min(...d.map(x=>x.l)),hi=Math.max(...d.map(x=>x.h)),pd=(hi-lo)*.05;F=frame(cv,xr,[lo-pd,hi+pd],{title:k=='c'?'Biểu đồ nến (xanh: tăng, đỏ: giảm)':'Diễn biến giá '+p,xf,xs:xt});const{c,X,Y}=F;
 if(k=='c')d.forEach((x,i)=>{c.strokeStyle=c.fillStyle=x.c>=x.o?'#2a9d4a':'#d33';c.beginPath();c.moveTo(X(i),Y(x.l));c.lineTo(X(i),Y(x.h));c.stroke();const w=Math.max(1,(F.W-70)/n*.6);c.fillRect(X(i)-w/2,Math.min(Y(x.o),Y(x.c)),w,Math.max(1,Math.abs(Y(x.o)-Y(x.c))));});else ln(F,pr,'#1f77b4');
 const L=[];
 if($('#sx').checked){const im=d.findIndex(x=>x.h==hi),il=d.findIndex(x=>x.l==lo);[[im,hi,'blue','Cao nhất '],[il,lo,'black','Thấp nhất ']].forEach(([i,y,col,t])=>{c.fillStyle=col;c.beginPath();c.arc(X(i),Y(y),5,0,7);c.fill();L.push([t+f2(y,0),col]);});}
 leg(F,L);}
-else if(k=='r'){const q=d.map(x=>isFinite(x.chg)?x.chg:0),m=Math.max(...q.map(Math.abs))*1.1||1;F=frame(cv,xr,[-m,m],{title:'Lợi suất theo ngày (%)',xf});bars(F,q.map((_,i)=>i),q,i=>q[i]>=0?'#2a9d4a':'#d33',Math.max(1,(F.W-70)/n*.8));}
+else if(k=='r'){const q=d.map(x=>isFinite(x.chg)?x.chg:0),m=Math.max(...q.map(Math.abs))*1.1||1;F=frame(cv,xr,[-m,m],{title:'Lợi suất theo ngày (%)',xf,xs:xt});bars(F,q.map((_,i)=>i),q,i=>q[i]>=0?'#2a9d4a':'#d33',Math.max(1,(F.W-70)/n*.8));}
 else if(k=='h'){const lo=Math.min(...r),hi=Math.max(...r),bw=(hi-lo)/30||1,cnt=Array(30).fill(0);r.forEach(v=>cnt[Math.min(29,Math.floor((v-lo)/bw))]++);F=frame(cv,[lo,hi],[0,Math.max(...cnt)*1.1],{title:'Phân phối lợi suất ngày',xl:'% thay đổi',d:0,xd:1});cnt.forEach((q,i)=>{F.c.fillStyle='rgba(120,70,170,.75)';F.c.fillRect(F.X(lo+i*bw),F.Y(q),F.X(lo+bw)-F.X(lo)-1,F.Y(0)-F.Y(q));});const mu=mean(r);F.c.strokeStyle='red';F.c.setLineDash([5,4]);F.c.beginPath();F.c.moveTo(F.X(mu),F.m.t);F.c.lineTo(F.X(mu),F.Y(0));F.c.stroke();F.c.setLineDash([]);leg(F,[['Trung bình '+f2(mu)+'%','red']]);}
-else{const q=d.map(x=>x.rg);F=frame(cv,xr,[0,Math.max(...q)*1.1],{title:'Biên độ dao động trong ngày (%)',xf});ln(F,q,'#e8821e');const mu=mean(q);F.c.strokeStyle='red';F.c.setLineDash([5,4]);F.c.beginPath();F.c.moveTo(F.m.l,F.Y(mu));F.c.lineTo(F.W-F.m.r,F.Y(mu));F.c.stroke();F.c.setLineDash([]);leg(F,[['Trung bình '+f2(mu)+'%','red']]);}}
+else{const q=d.map(x=>x.rg),mx=Math.max(...q),mn=Math.min(...q),mu=mean(q),ym=(mx||1)*1.25;
+F=frame(cv,xr,[0,ym],{title:'Biên độ dao động trong ngày: (High − Low) / Low (%)',xl:'Phiên giao dịch',yl:'Biên độ (%)',xf,xs:xt,d:ym<2?2:1});
+const{c,X,Y}=F,y0=Y(0);
+if(n>1){const gr=c.createLinearGradient(0,F.m.t,0,y0);gr.addColorStop(0,'rgba(232,130,30,.28)');gr.addColorStop(1,'rgba(232,130,30,.03)');c.fillStyle=gr;c.beginPath();c.moveTo(X(0),y0);q.forEach((v,i)=>c.lineTo(X(i),Y(v)));c.lineTo(X(n-1),y0);c.closePath();c.fill();}
+else{const w=Math.min(48,(F.W-F.m.l-F.m.r)*.25);c.fillStyle='rgba(232,130,30,.25)';c.fillRect(X(0)-w/2,Y(q[0]),w,y0-Y(q[0]));}
+ln(F,q,'#e8821e',null,n<=60);
+c.strokeStyle='#d92d20';c.lineWidth=1.6;c.setLineDash([6,4]);c.beginPath();c.moveTo(F.m.l,Y(mu));c.lineTo(F.W-F.m.r,Y(mu));c.stroke();c.setLineDash([]);c.lineWidth=1;
+const im=q.indexOf(mx),il=q.indexOf(mn),L=[['Biên độ ngày (%)','#e8821e'],['Trung bình: '+f2(mu)+'%','#d92d20']];
+if($('#sx').checked&&n>0){const pts=n>1?[[im,mx,'#1d4ed8','Cao nhất: ',-10],[il,mn,'#0f766e','Thấp nhất: ',Y(mn)+16>y0-4?-10:15]]:[[im,mx,'#1d4ed8','Biên độ: ',-10]];
+pts.forEach(([i,v,col,lbl,dy])=>{const px=X(i),py=Y(v),tx=lbl+f2(v)+'% ('+fd(d[i].d).slice(0,5)+')';
+c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(px,py,5,0,7);c.fill();c.stroke();c.lineWidth=1;
+c.font='bold 11px sans-serif';const tw=c.measureText(tx).width,al=px+tw/2>F.W-F.m.r-4?'right':px-tw/2<F.m.l+4?'left':'center';
+c.textAlign=al;c.fillStyle='rgba(255,255,255,.88)';const bx=al=='center'?px-tw/2-3:al=='right'?px-tw-3:px-3;c.fillRect(bx,py+dy-11,tw+6,14);
+c.fillStyle=col;c.fillText(tx,px,py+dy);L.push([tx,col]);});}
+c.font='12px sans-serif';const lw=Math.max(...L.map(([t])=>c.measureText(t).width))+32,lh=L.length*16+10,lx=im<n/2?F.W-F.m.r-lw-6:F.m.l+6,ly=F.m.t+4;
+c.fillStyle='rgba(255,255,255,.92)';c.strokeStyle='#e3e7f0';c.fillRect(lx,ly,lw,lh);c.strokeRect(lx,ly,lw,lh);
+c.textAlign='left';L.forEach(([t,col],i)=>{c.fillStyle=col;c.fillRect(lx+8,ly+6+i*16,12,10);c.fillStyle='#222';c.fillText(t,lx+25,ly+15+i*16);});}
+if(!ov)S2={d,p,pr,r,F,k};}
+$('#cv2').onmousemove=e=>{if(!S2||!S2.d.length||S2.k=='h')return;const cv=$('#cv2'),rc=cv.getBoundingClientRect(),mx=(e.clientX-rc.left)*cv.width/rc.width,my=(e.clientY-rc.top)*cv.height/rc.height,{d,p,pr,r,F,k}=S2,n=d.length;
+if(mx<F.m.l||mx>F.W-F.m.r||my<F.m.t||my>F.H-F.m.b){draw2(d,p,pr,r,true);return;}
+const idx=n<=1?0:Math.max(0,Math.min(n-1,Math.round((mx-F.m.l)/(F.W-F.m.l-F.m.r)*(n-1))));
+draw2(d,p,pr,r,true);
+const{c,X,Y}=F,px=X(idx),x=d[idx],yv=k=='c'?x.c:k=='l'?pr[idx]:k=='r'?(isFinite(x.chg)?x.chg:0):x.rg,py=Y(yv);
+c.save();c.strokeStyle='#475467';c.lineWidth=1;c.setLineDash([4,3]);c.beginPath();c.moveTo(px,F.m.t);c.lineTo(px,F.H-F.m.b);c.stroke();c.setLineDash([]);
+c.fillStyle='#1d2433';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(px,py,4.5,0,7);c.fill();c.stroke();
+const dt=fd(x.d);c.font='bold 11px sans-serif';const dtw=c.measureText(dt).width+10,dx=Math.max(F.m.l,Math.min(F.W-F.m.r-dtw,px-dtw/2));
+c.fillStyle='#1d2433';c.fillRect(dx,F.H-F.m.b+2,dtw,18);c.fillStyle='#fff';c.textAlign='center';c.fillText(dt,dx+dtw/2,F.H-F.m.b+15);
+const lines=k=='g'?['Ngày: '+dt,'Biên độ: '+f2(x.rg)+'%','High: '+f2(x.h)+' | Low: '+f2(x.l)]:k=='r'?['Ngày: '+dt,'Lợi suất: '+f2(x.chg)+'%','Close: '+f2(x.c)]:['Ngày: '+dt,'O: '+f2(x.o)+' | C: '+f2(x.c),'H: '+f2(x.h)+' | L: '+f2(x.l)];
+c.font='12px sans-serif';const tw=Math.max(...lines.map(t=>c.measureText(t).width))+18,th=lines.length*16+10;
+const tx=px+12+tw>F.W-F.m.r?px-tw-12:px+12,ty=Math.max(F.m.t+4,Math.min(F.H-F.m.b-th-4,my-th/2));
+c.fillStyle='rgba(29,36,51,.92)';c.fillRect(tx,ty,tw,th);c.fillStyle='#fff';c.textAlign='left';
+lines.forEach((t,i)=>c.fillText(t,tx+9,ty+16+i*16));c.restore();};
+$('#cv2').onmouseleave=()=>{if(S2&&S2.d.length)draw2(S2.d,S2.p,S2.pr,S2.r,true);};
 $('#t2').oninput=upd2;
 function show2(ok){$$('#t2 .cols').forEach(e=>e.hidden=!ok);}
 $('#bup2').onclick=()=>$('#fi2').click();
@@ -216,31 +263,76 @@ const pv=(r,n)=>{const df=n-2,t=r*Math.sqrt(df/(1-r*r));return ib(df/(df+t*t),df
 const vn=(v,d=2)=>f2(v,d).replace('.',','),pf=p=>p<.001?'< 0,001':vn(p,3);
 const G={},I={};csv(GDPCSV).slice(1).forEach(r=>G[+r[0]]=+r[1]);csv(INFCSV).slice(1).forEach(r=>I[+r[0]]=+r[1]);
 const PD=[[2000],[2007],[2014],[2019],[1e9]],PS=['1996-2000','2001-2007','2008-2014','2015-2019','2020-2024'],PC=['#4c72b0','#dd8452','#55a868','#c44e52','#8172b3'],pi=y=>PD.findIndex(p=>y<=p[0]);
-function run4(){const Y=Object.keys(I).map(Number).filter(y=>y in G).sort((a,b)=>a-b),g=Y.map(y=>G[y]),f=Y.map(y=>I[y]),n=Y.length,all=[...g,...f],ctx=c=>c;
+let R4={};
+function run4(){const Y=Object.keys(I).map(Number).filter(y=>y in G).sort((a,b)=>a-b),g=Y.map(y=>G[y]),f=Y.map(y=>I[y]),n=Y.length,all=[...g,...f];
+const o=ols(f.map(v=>[v]),g),rp=cor(f,g),rs=cor(rk(f),rk(g)),ix=Y.map((_,i)=>i).filter(i=>Y[i]!=2008&&Y[i]!=2011),rn=cor(ix.map(i=>f[i]),ix.map(i=>g[i])),rl=cor(f.slice(0,-1),g.slice(1)),rl2=cor(g.slice(0,-1),f.slice(1));
+const pk=PS.map((_,i)=>Y.map((_,j)=>j).filter(j=>pi(Y[j])==i)),pg=pk.map(k=>mean(k.map(j=>g[j]))),pfl=pk.map(k=>mean(k.map(j=>f[j])));
+const gp=[[v=>v<5,'Lạm phát dưới 5%'],[v=>v>=5&&v<10,'Lạm phát 5% – 10%'],[v=>v>=10,'Lạm phát từ 10%']].map(([t,l])=>{const k=Y.map((_,j)=>j).filter(j=>t(f[j]));return{l,k,m:mean(k.map(j=>g[j]))};}),gc=['#3aa655','#ee8a1c','#dd4b39'];
+const Yg=Object.keys(G).map(Number).sort((a,b)=>a-b),gg=Yg.map(y=>G[y]),ma=gg.map((_,i)=>i<2||i>gg.length-3?NaN:mean(gg.slice(i-2,i+3)));
+const tip=(F,px,py,lines)=>{const{c}=F;c.font='12px sans-serif';const tw=Math.max(...lines.map(t=>c.measureText(t).width))+18,th=lines.length*16+10;
+const tx=px+12+tw>F.W-F.m.r?px-tw-12:px+12,ty=Math.max(F.m.t+4,Math.min(F.H-F.m.b-th-4,py-th/2));
+c.fillStyle='rgba(29,36,51,.92)';c.fillRect(tx,ty,tw,th);c.fillStyle='#fff';c.textAlign='left';lines.forEach((t,i)=>c.fillText(t,tx+9,ty+16+i*16));};
+const yrBadge=(F,px,lbl)=>{const{c}=F;c.font='bold 11px sans-serif';const w=c.measureText(lbl).width+10,x=Math.max(F.m.l,Math.min(F.W-F.m.r-w,px-w/2));
+c.fillStyle='#1d2433';c.fillRect(x,F.H-F.m.b+2,w,18);c.fillStyle='#fff';c.textAlign='center';c.fillText(lbl,x+w/2,F.H-F.m.b+15);};
+const bind=(id,drawFn,onMove)=>{const cv=$(id);
+cv.onmousemove=e=>{const F=drawFn(),rc=cv.getBoundingClientRect(),mx=(e.clientX-rc.left)*cv.width/rc.width,my=(e.clientY-rc.top)*cv.height/rc.height;
+if(mx>=F.m.l&&mx<=F.W-F.m.r&&my>=F.m.t&&my<=F.H-F.m.b)onMove(F,mx,my);};
+cv.onmouseleave=()=>drawFn();};
+
 // Hình 1
-let F=frame($('#c4a'),[1995.5,2024.5],[Math.min(...all)-2,Math.max(...all)+3],{title:'Hình 1. Tăng trưởng GDP và lạm phát ở Việt Nam, 1996-2024',xl:'Năm',d:0});
+const draw4a=()=>{const F=frame($('#c4a'),[1995.5,2024.5],[Math.min(...all)-2,Math.max(...all)+3],{title:'Hình 1. Tăng trưởng GDP và lạm phát ở Việt Nam, 1996-2024',xl:'Năm',d:0,xs:[1996,2000,2005,2010,2015,2020,2024]});
 const st=[1996,2001,2008,2015,2020],en=[2000,2007,2014,2019,2024];
 st.forEach((s0,i)=>{F.c.fillStyle=PC[i]+'22';F.c.fillRect(F.X(s0-.5),F.m.t,F.X(en[i]+.5)-F.X(s0-.5),F.H-F.m.t-F.m.b);F.c.fillStyle='#555';F.c.textAlign='center';F.c.font='11px sans-serif';F.c.fillText(PS[i],F.X((s0+en[i])/2),F.H-F.m.b-6);});
 ln(F,g,'#1f77b4',Y,1);ln(F,f,'#d62728',Y,1);leg(F,[['Tăng trưởng GDP (%)','#1f77b4'],['Lạm phát (%)','#d62728']]);
 const an=(x,y,t,dx,dy)=>{F.c.fillStyle='#222';F.c.font='11px sans-serif';F.c.textAlign='left';F.c.fillText(t,F.X(x)+dx,F.Y(y)+dy);};
-an(2008,I[2008],'2008: 23,1%',8,4);an(2011,I[2011],'2011: 18,7%',8,4);an(2021,G[2021],'COVID-19: GDP 2,6%',-125,18);an(2000,I[2000],'2000: -1,7%',6,14);
-// thống kê
-const o=ols(f.map(v=>[v]),g),rp=cor(f,g),rs=cor(rk(f),rk(g)),ix=Y.map((_,i)=>i).filter(i=>Y[i]!=2008&&Y[i]!=2011),rn=cor(ix.map(i=>f[i]),ix.map(i=>g[i])),rl=cor(f.slice(0,-1),g.slice(1)),rl2=cor(g.slice(0,-1),f.slice(1));
+an(2008,I[2008],'2008: 23,1%',8,4);an(2011,I[2011],'2011: 18,7%',8,4);an(2021,G[2021],'COVID-19: GDP 2,6%',-125,18);an(2000,I[2000],'2000: -1,7%',6,14);return F;};
+bind('#c4a',draw4a,(F,mx,my)=>{const y=Math.max(1996,Math.min(2024,Math.round(1995.5+(mx-F.m.l)/(F.W-F.m.l-F.m.r)*29))),px=F.X(y),{c}=F;
+c.save();c.strokeStyle='#475467';c.lineWidth=1;c.setLineDash([4,3]);c.beginPath();c.moveTo(px,F.m.t);c.lineTo(px,F.H-F.m.b);c.stroke();c.setLineDash([]);
+[[G[y],'#1f77b4'],[I[y],'#d62728']].forEach(([v,col])=>{c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(px,F.Y(v),5,0,7);c.fill();c.stroke();});
+yrBadge(F,px,'Năm '+y);tip(F,px,my,['Năm: '+y+' ('+PS[pi(y)]+')','Tăng trưởng GDP: '+vn(G[y],1)+'%','Lạm phát: '+vn(I[y],1)+'%']);c.restore();});
+
 // Hình 2
-const lx=[Math.min(...f),Math.max(...f)];F=scat($('#c4b'),f,g,'Lạm phát (%)','Tăng trưởng GDP (%)',`Hình 2. Lạm phát – GDP (r = ${vn(rp)}; R² = ${vn(o.r2,3)})`,lx.map(x=>[x,o.w[0]+o.w[1]*x]),i=>PC[pi(Y[i])],i=>Y[i]);
-PS.forEach((p,i)=>{F.c.fillStyle=PC[i];F.c.fillRect(F.W-120,F.m.t+6+i*16,10,10);F.c.fillStyle='#222';F.c.font='11px sans-serif';F.c.textAlign='left';F.c.fillText(p,F.W-106,F.m.t+15+i*16);});
+const lx=[Math.min(...f),Math.max(...f)];
+const draw4b=()=>{const F=scat($('#c4b'),f,g,'Lạm phát (%)','Tăng trưởng GDP (%)',`Hình 2. Lạm phát – GDP (r = ${vn(rp)}; R² = ${vn(o.r2,3)})`,lx.map(x=>[x,o.w[0]+o.w[1]*x]),i=>PC[pi(Y[i])],i=>Y[i]);
+PS.forEach((p,i)=>{F.c.fillStyle=PC[i];F.c.fillRect(F.W-120,F.m.t+6+i*16,10,10);F.c.fillStyle='#222';F.c.font='11px sans-serif';F.c.textAlign='left';F.c.fillText(p,F.W-106,F.m.t+15+i*16);});return F;};
+bind('#c4b',draw4b,(F,mx,my)=>{let bi=-1,bd=28*28;Y.forEach((_,i)=>{const dx=F.X(f[i])-mx,dy=F.Y(g[i])-my,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;bi=i;}});if(bi<0)return;
+const px=F.X(f[bi]),py=F.Y(g[bi]),{c}=F;c.save();c.strokeStyle='#667085';c.setLineDash([4,3]);c.beginPath();c.moveTo(px,F.m.t);c.lineTo(px,F.H-F.m.b);c.moveTo(F.m.l,py);c.lineTo(F.W-F.m.r,py);c.stroke();c.setLineDash([]);
+c.strokeStyle='#1d2433';c.lineWidth=2.2;c.beginPath();c.arc(px,py,7.5,0,7);c.stroke();
+tip(F,px,py,['Năm: '+Y[bi]+' ('+PS[pi(Y[bi])]+')','Lạm phát: '+vn(f[bi],1)+'%','Tăng trưởng GDP: '+vn(g[bi],1)+'%']);c.restore();});
+
 // Hình 3
-const pk=PS.map((_,i)=>Y.map((_,j)=>j).filter(j=>pi(Y[j])==i)),pg=pk.map(k=>mean(k.map(j=>g[j]))),pfl=pk.map(k=>mean(k.map(j=>f[j])));
-F=frame($('#c4c'),[-.6,4.6],[0,Math.max(...pg,...pfl)*1.15],{title:'Hình 3. Trung bình theo giai đoạn (%)',xf:()=>'',d:0});bars(F,[0,1,2,3,4],pg,'#1f77b4',34,-18);bars(F,[0,1,2,3,4],pfl,'#d62728',34,18);
-[0,1,2,3,4].forEach(i=>{F.c.fillStyle='#222';F.c.font='11px sans-serif';F.c.textAlign='center';F.c.fillText(vn(pg[i],1),F.X(i)-18,F.Y(pg[i])-4);F.c.fillText(vn(pfl[i],1),F.X(i)+18,F.Y(pfl[i])-4);F.c.fillText(PS[i],F.X(i),F.H-F.m.b+15);});leg(F,[['GDP TB','#1f77b4'],['Lạm phát TB','#d62728']]);
+const draw4c=()=>{const F=frame($('#c4c'),[-.6,4.6],[0,Math.max(...pg,...pfl)*1.15],{title:'Hình 3. Trung bình theo giai đoạn (%)',xf:()=>'',d:0});bars(F,[0,1,2,3,4],pg,'#1f77b4',34,-18);bars(F,[0,1,2,3,4],pfl,'#d62728',34,18);
+[0,1,2,3,4].forEach(i=>{F.c.fillStyle='#222';F.c.font='11px sans-serif';F.c.textAlign='center';F.c.fillText(vn(pg[i],1),F.X(i)-18,F.Y(pg[i])-4);F.c.fillText(vn(pfl[i],1),F.X(i)+18,F.Y(pfl[i])-4);F.c.fillText(PS[i],F.X(i),F.H-F.m.b+15);});leg(F,[['GDP TB','#1f77b4'],['Lạm phát TB','#d62728']]);return F;};
+bind('#c4c',draw4c,(F,mx,my)=>{let bi=0,bd=1e9;[0,1,2,3,4].forEach(i=>{const d=Math.abs(F.X(i)-mx);if(d<bd){bd=d;bi=i;}});
+if(bd>60)return;const px=F.X(bi),{c}=F;c.save();c.fillStyle='rgba(59,91,219,.08)';c.fillRect(px-44,F.m.t,88,F.H-F.m.t-F.m.b);
+tip(F,px,my,['Giai đoạn: '+PS[bi],'GDP trung bình: '+vn(pg[bi],2)+'%','Lạm phát trung bình: '+vn(pfl[bi],2)+'%']);c.restore();});
+
 // Hình 4
-const gp=[[v=>v<5,'Lạm phát dưới 5%'],[v=>v>=5&&v<10,'Lạm phát 5% – 10%'],[v=>v>=10,'Lạm phát từ 10%']].map(([t,l])=>{const k=Y.map((_,j)=>j).filter(j=>t(f[j]));return{l,k,m:mean(k.map(j=>g[j]))};}),gc=['#3aa655','#ee8a1c','#dd4b39'];
-F=frame($('#c4d'),[-.6,2.6],[0,Math.max(...g)*1.15],{title:'Hình 4. GDP trung bình theo mức lạm phát của năm (%)',xf:()=>'',d:0});
-gp.forEach((q,i)=>{bars(F,[i],[q.m],gc[i],110,0);q.k.forEach((j,t)=>{F.c.fillStyle='#000';F.c.beginPath();F.c.arc(F.X(i)+((t*7)%13-6)*6,F.Y(g[j]),3,0,7);F.c.fill();});F.c.textAlign='center';F.c.font='bold 12px sans-serif';F.c.fillStyle='#fff';F.c.fillText(`TB ${vn(q.m)}% (${q.k.length} năm)`,F.X(i),F.Y(0)-8);F.c.fillStyle='#222';F.c.font='11px sans-serif';F.c.fillText(q.l,F.X(i),F.H-F.m.b+15);});
+const draw4d=()=>{const F=frame($('#c4d'),[-.6,2.6],[0,Math.max(...g)*1.15],{title:'Hình 4. GDP trung bình theo mức lạm phát của năm (%)',xf:()=>'',d:0});
+gp.forEach((q,i)=>{bars(F,[i],[q.m],gc[i],110,0);q.k.forEach((j,t)=>{F.c.fillStyle='#000';F.c.beginPath();F.c.arc(F.X(i)+((t*7)%13-6)*6,F.Y(g[j]),3,0,7);F.c.fill();});F.c.textAlign='center';F.c.font='bold 12px sans-serif';F.c.fillStyle='#fff';F.c.fillText(`TB ${vn(q.m)}% (${q.k.length} năm)`,F.X(i),F.Y(0)-8);F.c.fillStyle='#222';F.c.font='11px sans-serif';F.c.fillText(q.l,F.X(i),F.H-F.m.b+15);});return F;};
+bind('#c4d',draw4d,(F,mx,my)=>{let hit=null,bd=16*16;
+gp.forEach((q,i)=>q.k.forEach((j,t)=>{const dx=F.X(i)+((t*7)%13-6)*6,dy=F.Y(g[j]),d2=(dx-mx)**2+(dy-my)**2;if(d2<bd){bd=d2;hit={i,j,dx,dy};}}));
+const{c}=F;c.save();
+if(hit){c.fillStyle='#ffd43b';c.strokeStyle='#1d2433';c.lineWidth=2;c.beginPath();c.arc(hit.dx,hit.dy,5.5,0,7);c.fill();c.stroke();
+tip(F,hit.dx,hit.dy,['Năm: '+Y[hit.j],'GDP: '+vn(g[hit.j],1)+'%','Lạm phát: '+vn(f[hit.j],1)+'%','Nhóm: '+gp[hit.i].l]);}
+else{let bi=-1;gp.forEach((_,i)=>{if(Math.abs(F.X(i)-mx)<=58)bi=i;});if(bi>=0)tip(F,F.X(bi),my,[gp[bi].l,'GDP trung bình: '+vn(gp[bi].m,2)+'%','Số quan sát: '+gp[bi].k.length+' năm']);}
+c.restore();});
+
 // Hình 5
-const Yg=Object.keys(G).map(Number).sort((a,b)=>a-b),gg=Yg.map(y=>G[y]),ma=gg.map((_,i)=>i<2||i>gg.length-3?NaN:mean(gg.slice(i-2,i+3)));
-F=frame($('#c4e'),[1984.5,2024.5],[0,Math.max(...gg)+1.5],{title:'Hình 5. Tăng trưởng GDP 1985-2024 (%)',xl:'Năm',d:0});[2008,2011].forEach(y=>{F.c.strokeStyle='#d62728';F.c.setLineDash([4,4]);F.c.beginPath();F.c.moveTo(F.X(y),F.m.t);F.c.lineTo(F.X(y),F.Y(0));F.c.stroke();F.c.setLineDash([]);});
-ln(F,gg,'#1f77b4',Yg,1);ln(F,ma,'#111',Yg);leg(F,[['GDP','#1f77b4'],['Trung bình trượt 5 năm','#111'],['Năm lạm phát đột biến (2008, 2011)','#d62728']]);
+const draw4e=()=>{const F=frame($('#c4e'),[1984.5,2024.5],[0,Math.max(...gg)+1.5],{title:'Hình 5. Tăng trưởng GDP 1985-2024 (%)',xl:'Năm',d:0,xs:[1985,1990,1995,2000,2005,2010,2015,2020,2024]});
+[2008,2011].forEach(y=>{F.c.strokeStyle='#d62728';F.c.setLineDash([4,4]);F.c.beginPath();F.c.moveTo(F.X(y),F.m.t);F.c.lineTo(F.X(y),F.Y(0));F.c.stroke();F.c.setLineDash([]);});
+ln(F,gg,'#1f77b4',Yg,1);ln(F,ma,'#111',Yg);leg(F,[['GDP','#1f77b4'],['Trung bình trượt 5 năm','#111'],['Năm lạm phát đột biến (2008, 2011)','#d62728']]);return F;};
+bind('#c4e',draw4e,(F,mx,my)=>{const y=Math.max(1985,Math.min(2024,Math.round(1984.5+(mx-F.m.l)/(F.W-F.m.l-F.m.r)*40))),idx=Yg.indexOf(y),px=F.X(y),{c}=F;
+c.save();c.strokeStyle='#475467';c.lineWidth=1;c.setLineDash([4,3]);c.beginPath();c.moveTo(px,F.m.t);c.lineTo(px,F.H-F.m.b);c.stroke();c.setLineDash([]);
+c.fillStyle='#1f77b4';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(px,F.Y(G[y]),5,0,7);c.fill();c.stroke();
+yrBadge(F,px,'Năm '+y);const lines=['Năm: '+y,'Tăng trưởng GDP: '+vn(G[y],1)+'%'];
+if(isFinite(ma[idx]))lines.push('TB trượt 5 năm: '+vn(ma[idx],2)+'%');
+if(y in I)lines.push('Lạm phát: '+vn(I[y],1)+'%');
+tip(F,px,my,lines);c.restore();});
+
+R4={c4a:draw4a,c4b:draw4b,c4c:draw4c,c4d:draw4d,c4e:draw4e};
+Object.values(R4).forEach(fn=>fn());
+
 // cards
 const med=[...f].sort((a,b)=>a-b)[(n-1)>>1],imx=Math.max(...f);
 $('#k4').innerHTML=[['GDP trung bình',vn(mean(g))+'%/năm','độ lệch chuẩn '+vn(sd(g))],['Lạm phát trung bình',vn(mean(f))+'%/năm','trung vị chỉ '+vn(med)+'%'],['Lạm phát cao nhất',vn(imx,1)+'%','năm '+Y[f.indexOf(imx)]],['Tương quan GDP – lạm phát','r = '+vn(rp),'p = '+pf(pv(rp,n))+' → không có ý nghĩa']].map(c=>`<div class="cd"><small>${c[0]}</small><b>${c[1]}</b><small>${c[2]}</small></div>`).join('');
@@ -261,4 +353,26 @@ $('#n4').innerHTML=[
 `<b>Kết luận.</b> Ở dữ liệu theo năm, <b>không có quan hệ tuyến tính</b> giữa lạm phát và tăng trưởng GDP của Việt Nam. Quan hệ phụ thuộc bối cảnh: khi lạm phát đột biến (2008–2014) tăng trưởng chậm lại; khi lạm phát thấp và ổn định (2015–2019) tăng trưởng cao nhất; còn các cú sốc ngoại sinh (khủng hoảng châu Á, COVID-19) làm GDP giảm mà không liên quan lạm phát.`,
 `<b>Hạn chế.</b> Chỉ có ${n} quan sát; tương quan không phải quan hệ nhân quả (cả hai chỉ tiêu cùng chịu tác động của chính sách tiền tệ, giá hàng hóa thế giới, các cú sốc bên ngoài); nhóm lạm phát từ 10% chỉ có hai năm nên so sánh theo nhóm chưa đủ vững.`].map(t=>`<li style="margin:6px 0">${t}</li>`).join('');}
 run4();
+// ================= Phóng to biểu đồ toàn màn hình =================
+let FS=null;
+function sizeFs(){if(!FS)return;const{cv,ow,oh}=FS,bd=$('#fsbd'),w=bd.clientWidth,h=bd.clientHeight;
+if(cv.id=='cv2'&&S2){cv.width=Math.max(ow,w);cv.height=Math.max(oh,h);cv.style.width='100%';cv.style.height='100%';draw2(S2.d,S2.p,S2.pr,S2.r);}
+else if(R4[cv.id]){cv.width=Math.max(ow,w);cv.height=Math.max(oh,h);cv.style.width='100%';cv.style.height='100%';R4[cv.id]();}
+else{const s=Math.min(w/cv.width,h/cv.height);cv.style.width=Math.floor(cv.width*s)+'px';cv.style.height=Math.floor(cv.height*s)+'px';}}
+function openFs(cv,title){if(FS)closeFs();const ph=document.createElement('span');ph.hidden=true;cv.parentNode.insertBefore(ph,cv);
+FS={cv,ph,ow:cv.width,oh:cv.height};$('#fst').textContent=title||'Biểu đồ';$('#fsbd').appendChild(cv);$('#fsov').classList.add('on');document.body.style.overflow='hidden';sizeFs();}
+function closeFs(){if(!FS)return;const{cv,ph,ow,oh}=FS;FS=null;cv.style.width='';cv.style.height='';
+if(cv.id=='cv2'){cv.width=ow;cv.height=oh;if(S2)draw2(S2.d,S2.p,S2.pr,S2.r);}
+else if(R4[cv.id]){cv.width=ow;cv.height=oh;R4[cv.id]();}
+ph.parentNode.insertBefore(cv,ph);ph.remove();$('#fsov').classList.remove('on');document.body.style.overflow='';}
+$('#fs2').onclick=()=>openFs($('#cv2'),$('#ch').selectedOptions[0]?.textContent||'Biểu đồ');
+$('#fsx').onclick=closeFs;
+$('#fsov').onclick=e=>{if(e.target==$('#fsov'))closeFs();};
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&FS)closeFs();});
+window.addEventListener('resize',sizeFs);
+$$('canvas').forEach(cv=>{if(cv.id=='cv2')return;const w=document.createElement('div');w.className='cvw';
+if(cv.style.marginTop){w.style.marginTop=cv.style.marginTop;cv.style.marginTop='';}
+cv.parentNode.insertBefore(w,cv);w.appendChild(cv);
+const b=document.createElement('button');b.className='fsb';b.type='button';b.textContent='⛶';b.title='Phóng to biểu đồ';
+b.onclick=()=>openFs(cv,cv.closest('.pane')?.querySelector('h2')?.textContent||'Biểu đồ');w.appendChild(b);});
 </script></body></html>
