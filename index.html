@@ -224,7 +224,7 @@ $('#fi2').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRe
 show2(false);
 
 // ================= TAB 3: Hồi quy tuyến tính =================
-let M3=null,H3=null;
+let M3=null,H3=null,R3={};
 function load3(){H3=csv(HEALTH).slice(1).map(r=>r.map(Number)).filter(r=>r.every(isFinite));run3();}
 function run3(){const age=H3.map(r=>r[0]),bmi=H3.map(r=>r[1]),y=H3.map(r=>r[2]),m1=ols(age.map(v=>[v]),y),m2=ols(bmi.map(v=>[v]),y),m3=ols(H3.map(r=>[r[0],r[1]]),y);M3={m3,age,bmi,y};
 const V=[['age',age],['bmi',bmi],['chol',y]];
@@ -233,9 +233,30 @@ const e=(m,t)=>`<tr><td>${t}</td><td style="text-align:left">${m.eq}</td><td>${m
 m1.eq=`chol = ${m1.w[1].toFixed(4)}·age + ${m1.w[0].toFixed(4)}`;m2.eq=`chol = ${m2.w[1].toFixed(4)}·bmi + ${m2.w[0].toFixed(4)}`;m3.eq=`chol = ${m3.w[1].toFixed(4)}·age + ${m3.w[2].toFixed(4)}·bmi + ${m3.w[0].toFixed(4)}`;
 $('#md3').innerHTML='<table><tr><th>Mô hình</th><th>Phương trình</th><th>R²</th><th>R² hc</th><th>RMSE</th><th>MAE</th></tr>'+e(m1,'Theo tuổi')+e(m2,'Theo BMI')+e(m3,'Theo tuổi và BMI')+'</table>';
 const rg=(a,m)=>{const lo=Math.min(...a),hi=Math.max(...a);return[[lo,m.w[0]+m.w[1]*lo],[hi,m.w[0]+m.w[1]*hi]];};
-scat($('#c3a'),age,y,'Tuổi (age)','Cholesterol','Mô hình 1: Cholesterol theo tuổi (R² = '+m1.r2.toFixed(3)+')',rg(age,m1));
-scat($('#c3b'),bmi,y,'BMI','Cholesterol','Mô hình 2: Cholesterol theo BMI (R² = '+m2.r2.toFixed(3)+')',rg(bmi,m2));
-const lo=Math.min(...y,...m3.pred),hi=Math.max(...y,...m3.pred);scat($('#c3c'),m3.pred,y,'Cholesterol dự đoán','Cholesterol thực tế','Mô hình 3: theo tuổi và BMI (R² = '+m3.r2.toFixed(3)+')',[[lo,lo],[hi,hi]]);wd();}
+const lo=Math.min(...y,...m3.pred),hi=Math.max(...y,...m3.pred);
+const mk3=(id,xs,xl,yl,title,line,m,lineLbl)=>{const cv=$(id);
+const draw=()=>{const F=scat(cv,xs,y,xl,yl,title,line),{c}=F;
+const items=[[`Mẫu thực tế (${y.length} người)`,'rgba(31,119,180,.75)'],[lineLbl,'red']];
+c.font='11.5px sans-serif';const lw=Math.max(...items.map(([t])=>c.measureText(t).width))+32,lh=items.length*16+8;
+c.fillStyle='rgba(255,255,255,.9)';c.strokeStyle='#e3e7f0';c.fillRect(F.m.l+5,F.m.t+3,lw,lh);c.strokeRect(F.m.l+5,F.m.t+3,lw,lh);
+c.textAlign='left';items.forEach(([t,col],i)=>{c.fillStyle=col;c.fillRect(F.m.l+12,F.m.t+8+i*16,12,10);c.fillStyle='#222';c.fillText(t,F.m.l+29,F.m.t+17+i*16);});
+return F;};
+cv.onmousemove=e=>{const F=draw(),rc=cv.getBoundingClientRect(),mx=(e.clientX-rc.left)*cv.width/rc.width,my=(e.clientY-rc.top)*cv.height/rc.height;
+if(mx<F.m.l||mx>F.W-F.m.r||my<F.m.t||my>F.H-F.m.b)return;
+let bi=-1,bd=24*24;xs.forEach((x,i)=>{const dx=F.X(x)-mx,dy=F.Y(y[i])-my,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;bi=i;}});
+if(bi<0)return;
+const px=F.X(xs[bi]),py=F.Y(y[bi]),pr=m.pred[bi],df=y[bi]-pr,{c}=F;
+c.save();c.strokeStyle='#667085';c.setLineDash([4,3]);c.beginPath();c.moveTo(px,F.m.t);c.lineTo(px,F.H-F.m.b);c.moveTo(F.m.l,py);c.lineTo(F.W-F.m.r,py);c.stroke();c.setLineDash([]);
+c.fillStyle='#1f77b4';c.strokeStyle='#1d2433';c.lineWidth=2;c.beginPath();c.arc(px,py,5.5,0,7);c.fill();c.stroke();
+const lines=[`Mẫu #${bi+1} (Tuổi: ${age[bi]} | BMI: ${bmi[bi].toFixed(1).replace('.',',')})`,`Thực tế: ${y[bi].toFixed(2).replace('.',',')} mmol/L`,`Dự đoán: ${pr.toFixed(2).replace('.',',')} mmol/L`,`Sai số: ${df>=0?'+':''}${df.toFixed(2).replace('.',',')} mmol/L`];
+c.font='12px sans-serif';const tw=Math.max(...lines.map(t=>c.measureText(t).width))+18,th=lines.length*16+10;
+const tx=px+12+tw>F.W-F.m.r?px-tw-12:px+12,ty=Math.max(F.m.t+4,Math.min(F.H-F.m.b-th-4,py-th/2));
+c.fillStyle='rgba(29,36,51,.92)';c.fillRect(tx,ty,tw,th);c.fillStyle='#fff';c.textAlign='left';
+lines.forEach((t,i)=>c.fillText(t,tx+9,ty+16+i*16));c.restore();};
+cv.onmouseleave=()=>draw();draw();return draw;};
+R3={c3a:mk3('#c3a',age,'Tuổi (age)','Cholesterol','Mô hình 1: Cholesterol theo tuổi (R² = '+m1.r2.toFixed(3)+')',rg(age,m1),m1,'Đường hồi quy tuyến tính'),
+c3b:mk3('#c3b',bmi,'BMI','Cholesterol','Mô hình 2: Cholesterol theo BMI (R² = '+m2.r2.toFixed(3)+')',rg(bmi,m2),m2,'Đường hồi quy tuyến tính'),
+c3c:mk3('#c3c',m3.pred,'Cholesterol dự đoán','Cholesterol thực tế','Mô hình 3: theo tuổi và BMI (R² = '+m3.r2.toFixed(3)+')',[[lo,lo],[hi,hi]],m3,'Đường lý tưởng (dự đoán = thực tế)')};wd();}
 const bmiOf=(h,w)=>w/((h/100)**2),cat=b=>b<18.5?['Thiếu cân (Underweight)','Thấp']:b<25?['Bình thường (Normal)','Trung bình']:b<30?['Thừa cân (Overweight)','Tăng nhẹ']:b<35?['Béo phì độ I','Vừa']:b<40?['Béo phì độ II','Nặng']:['Béo phì độ III','Rất nặng'];
 function scale(mn,mx,segs,val,lab,ticks){let lo=mn,h='';segs.forEach(s=>{const hi=Math.min(s[0],mx);h+=`<div style="flex:${hi-lo};background:${s[1]}">${s[2]}</div>`;lo=hi;});const L=v=>Math.max(0,Math.min(100,(v-mn)/(mx-mn)*100));
 return`<div class="scw"><div class="sc">${h}</div><div class="mk" style="left:${Math.max(5,Math.min(95,L(val)))}%">${lab}</div>${ticks.map(t=>`<span class="tk" style="left:${L(t)}%">${t}</span>`).join('')}</div>`;}
@@ -357,12 +378,14 @@ run4();
 let FS=null;
 function sizeFs(){if(!FS)return;const{cv,ow,oh}=FS,bd=$('#fsbd'),w=bd.clientWidth,h=bd.clientHeight;
 if(cv.id=='cv2'&&S2){cv.width=Math.max(ow,w);cv.height=Math.max(oh,h);cv.style.width='100%';cv.style.height='100%';draw2(S2.d,S2.p,S2.pr,S2.r);}
+else if(R3[cv.id]){cv.width=Math.max(ow,w);cv.height=Math.max(oh,h);cv.style.width='100%';cv.style.height='100%';R3[cv.id]();}
 else if(R4[cv.id]){cv.width=Math.max(ow,w);cv.height=Math.max(oh,h);cv.style.width='100%';cv.style.height='100%';R4[cv.id]();}
 else{const s=Math.min(w/cv.width,h/cv.height);cv.style.width=Math.floor(cv.width*s)+'px';cv.style.height=Math.floor(cv.height*s)+'px';}}
 function openFs(cv,title){if(FS)closeFs();const ph=document.createElement('span');ph.hidden=true;cv.parentNode.insertBefore(ph,cv);
 FS={cv,ph,ow:cv.width,oh:cv.height};$('#fst').textContent=title||'Biểu đồ';$('#fsbd').appendChild(cv);$('#fsov').classList.add('on');document.body.style.overflow='hidden';sizeFs();}
 function closeFs(){if(!FS)return;const{cv,ph,ow,oh}=FS;FS=null;cv.style.width='';cv.style.height='';
 if(cv.id=='cv2'){cv.width=ow;cv.height=oh;if(S2)draw2(S2.d,S2.p,S2.pr,S2.r);}
+else if(R3[cv.id]){cv.width=ow;cv.height=oh;R3[cv.id]();}
 else if(R4[cv.id]){cv.width=ow;cv.height=oh;R4[cv.id]();}
 ph.parentNode.insertBefore(cv,ph);ph.remove();$('#fsov').classList.remove('on');document.body.style.overflow='';}
 $('#fs2').onclick=()=>openFs($('#cv2'),$('#ch').selectedOptions[0]?.textContent||'Biểu đồ');
